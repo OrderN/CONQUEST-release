@@ -356,7 +356,7 @@ contains
     else
        filename = trim(root_file)//".cube"
     end if
-    ! newunit: write_cube is called concurrently from OpenMP threads
+    ! newunit: called from several threads
     open(newunit=iunit,file=filename)
     ! Header - improve this later
     write(iunit,fmt='("Conquest charge")')
@@ -389,11 +389,7 @@ contains
        end do
     end do
     ! Charge density, z fastest
-    ! Each z-line is gathered and written with a single statement (six values
-    ! per record): a write per value is very slow when several OpenMP threads
-    ! write cube files at once, because of contention on the I/O library locks.
-    ! nz_total is the number of points the loop over nrz and nz visits; it is larger
-    ! than nptsz*nrptz/nsampz when nsampz does not divide nptsz
+    ! One write per z-line: much faster than one per value when threads write at once
     nz_total = nrptz*((nptsz-1)/nsampz + 1)
     allocate(zline(nz_total))
     do nrx=1,nrptx

@@ -134,20 +134,16 @@ contains
     call read_eigenvalues
     ! Read eigenvector coefficients
     call read_psi_coeffs("Process")
-    ! Work arrays are private to each thread (see parallel regions below)
     max_band_integral_deviation = zero
 
     if (flag_outputWF_real .and. (nkp.ne.1)) &
        call cq_abort("OutputWF_real is available only for Gamma-point calculations.")
-    ! evaluate_pao stops the program for angular momentum above 3; check here, before the
-    ! threads start, so that cq_abort (and MPI_Abort) is not called from a worker thread
+    ! evaluate_pao needs l <= 3: check before the threads start
     if(maxval(pao(1:n_species)%greatest_angmom)>3) &
        call cq_abort("Band densities need PAOs with l <= 3; largest l is ", &
                      maxval(pao(1:n_species)%greatest_angmom))
 
-    ! Every (spin, band) pair is independent and writes its own cube file, so the
-    ! loops over spin and band are flattened into one loop of tasks which is
-    ! shared between OpenMP threads (dynamic schedule: cost per band varies).
+    ! Threads share one loop over (spin, band) tasks; each task writes its own cube files
     if(flag_proc_range) then
        Emin = E_procwf_min
        Emax = E_procwf_max
@@ -166,8 +162,7 @@ contains
 !$omp parallel default(shared) private(psi, den, itask, ispin, band, kp, idum1, integral, integral_deviation, ci)
 !$omp do schedule(dynamic) reduction(max:max_band_integral_deviation)
        do itask = 0, n_task-1
-          ! Grids are allocated by a thread when it gets its first task, so that threads
-          ! without work (more threads than tasks) do not hold 24 bytes per grid point
+          ! Allocated on the first task, so idle threads hold no grid
           if(.not.allocated(psi)) allocate(psi(nptsx,nptsy,nptsz), den(nptsx,nptsy,nptsz))
           ispin = itask/n_bands_total + 1
           band = mod(itask,n_bands_total) + 1
@@ -752,9 +747,7 @@ contains
     do i_spin = 1, nspin
        call occupy(occ(:,:,i_spin),eigenvalues,efermi,i_spin)
     end do
-    ! Accumulate DOS over bands and k-points for each atom.  Atoms are independent, so the
-    ! loop over atoms is shared between OpenMP threads: each thread sums one atom at a time
-    ! into its own arrays, in the same order as a serial run, and then copies them out.
+    ! Accumulate DOS over bands and k-points for each atom; each atom is summed by one thread
 !$omp parallel default(shared) private(i_atom, i_spec, i_spin, i_kp, i_band, i_band_c, n_band, &
 !$omp   n_min, n_max, i, Ebin, a, gauss, sf_offset, i_l, nzeta, i_z, i_m, norbs, coeff, &
 !$omp   atom_DOS, atom_DOS_l, atom_DOS_lm, atom_el, atom_el_l)

@@ -42,48 +42,36 @@ Go to :ref:`top <post-proc>`.
 Running with OpenMP threads
 +++++++++++++++++++++++++++
 
-Band densities and projected DOS can be computed in parallel with
-OpenMP threads (see :ref:`pp_band_dens` and :ref:`pp_pDOS`).
-``PostProcessCQ`` runs as a single process, so threads are the only
-parallelism it uses; with more than one MPI process, every process
-repeats the whole job and writes the same files.  Compile it with
-OpenMP enabled in the system makefile (``OMPFLAGS= -fopenmp`` for
-gfortran; ``-qopenmp`` for the Intel compilers), set
-``OMP_NUM_THREADS`` to the number of physical cores, and run the
-program directly:
+Band densities and projected DOS can be computed with OpenMP threads.
+``PostProcessCQ`` supports OpenMP threads but not MPI: run it as one
+process, since with more MPI processes each one repeats the whole job.
+Compile it with OpenMP enabled in the system makefile
+(``OMPFLAGS= -fopenmp`` for gfortran, ``-qopenmp`` for Intel), set
+``OMP_NUM_THREADS`` to the number of physical cores, and run it directly:
 
 ::
 
    export OMP_NUM_THREADS=16
    PostProcessCQ
 
-``mpirun`` is not needed.  If you do use it, the binding option must
-come **before** the program name; anything after the program name is
-passed to ``PostProcessCQ``, which ignores it:
+If you use ``mpirun``, the binding option must come **before** the
+program name; anything after it is passed to ``PostProcessCQ``, which
+ignores it:
 
 ::
 
    mpirun --bind-to none -np 1 PostProcessCQ    # correct (Open MPI)
    mpirun -np 1 PostProcessCQ --bind-to none    # wrong: option ignored
 
-By default Open MPI binds a single process to one core (seen with
-Open MPI 4.1 on Linux; macOS does not allow binding), so without
-``--bind-to none`` all threads share that core and the run is no faster
-than a serial one, with no warning.  Other MPI libraries and batch
-systems have their own binding rules.  To check where the threads run,
-set ``OMP_DISPLAY_AFFINITY=TRUE`` (OpenMP 5.0 and later): each thread
-then prints the cores it may use when the first parallel region
-starts.  Under a batch system, request the cores for the single task
-(for example ``--cpus-per-task`` with Slurm, or ``srun -n 1 -c N``).
+Without ``--bind-to none`` before the program name, Open MPI binds the
+process to one core, all threads share it, and the run is no faster than
+a serial one.  ``OMP_DISPLAY_AFFINITY=TRUE``
+shows the cores each thread can use.  With Slurm, use ``srun -n 1 -c N``.
 
-Only some of the work is shared between threads.  Band densities are
-split into one task per spin and band, so no more threads than
-(spins) × (bands) are useful; projected DOS is split by atom.  Reading
-the coefficient files, the total DOS and writing the output are not
-threaded, so a whole pDOS run speeds up much less than its accumulation
-loop, especially for many k-points.  The output files are identical to
-those of the same program run on one thread.  The order of warnings in
-the log can change from run to run.
+Band densities are split into one task per spin and band, each thread
+holding 24 bytes per grid point (about 200 MB for a 200\ :sup:`3` grid);
+projected DOS is split by atom.  Reading the coefficient files and the
+total DOS are not threaded, which limits the overall speedup.
 
 Go to :ref:`top <post-proc>`.
 
@@ -210,16 +198,7 @@ or ``"Integral of band n spin s at kp N is <float>"`` and ``"Integral of band n 
 (summed over k-points). 
 A sufficiently converged integral will be around 1.00 for every k-point and band.
 
-Band densities for different spins and bands are independent, so
-``PostProcessCQ`` can compute them in parallel with OpenMP threads.  To
-use this, compile ``PostProcessCQ`` with OpenMP enabled in the system
-makefile (``OMPFLAGS= -fopenmp``) and set ``OMP_NUM_THREADS`` before
-running.  Each thread works on one spin and band at a time and holds a
-complex and a real copy of the grid, 24 bytes per grid point (about
-200 MB for a 200\ :sup:`3` grid), so reduce the number of threads if
-memory is limited.  If a band is listed twice in
-``WaveFunctionsProcess``, it is processed once.  See :ref:`pp_threads`
-for how to launch it.
+Band densities can be computed with OpenMP threads (see :ref:`pp_threads`).
 
 Go to :ref:`top <post-proc>`.
 
@@ -343,12 +322,7 @@ bins and smearing of the peaks can be set using:
    Process.sigma_DOS 0.002
    Process.n_DOS 10001
 
-Projections onto different atoms are independent, so ``PostProcessCQ``
-can compute them in parallel with OpenMP threads.  To use this, compile
-``PostProcessCQ`` with OpenMP enabled in the system makefile
-(``OMPFLAGS= -fopenmp``) and set ``OMP_NUM_THREADS`` before running.
-See :ref:`pp_threads` for how to launch it, and for the parts that are
-not threaded.
+The projected DOS can be computed with OpenMP threads (see :ref:`pp_threads`).
 
 To resolve the DOS by angular momentum as well as by atom, then the
 following flags can be set:

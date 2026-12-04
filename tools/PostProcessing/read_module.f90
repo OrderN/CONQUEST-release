@@ -246,8 +246,7 @@ contains
                 read(unit=input_array(block_start+i-1),fmt=*) band_proc_no(i)
              end do
              call fdf_endblock
-             ! Keep each band once: the band-density tasks run in parallel, and two tasks
-             ! for the same band would write the same cube file at the same time
+             ! Remove duplicates: two threads would write the same cube file
              n_unique = 0
              do i=1,n_bands_process
                 if(any(band_proc_no(1:n_unique)==band_proc_no(i))) then
