@@ -1998,6 +1998,9 @@ contains
   !!   2026/12/08 Augustin Lu
   !!    Velocities v are now assumed-shape (were dimension(3,3), so only
   !!    the first three atoms were scaled)
+  !!   2026/12/08 Augustin Lu
+  !!    Scale ion velocities with the ionic thermostat v_eta(1), not the
+  !!    cell thermostat v_eta_cell(1), when MD.CellNHC is true
   !!  SOURCE
   !!  
   subroutine propagate_npt_mttk(baro, th, ke, v)
@@ -2055,9 +2058,10 @@ contains
                                         v_eta_couple)
         end if
 
-        ! update ionic velocities, scale ion kinetic energy
+        ! update ionic velocities, scale ion kinetic energy (the ions are
+        ! always coupled to the ionic chain, whatever drives the box)
         if (leqi(md_cell_constraint, 'volume')) then
-          call baro%update_vscale_fac(th, th%dt_ys(i_ys), half, v_eta_couple, &
+          call baro%update_vscale_fac(th, th%dt_ys(i_ys), half, th%v_eta(1), &
                                       v_sfac)
           call baro%update_G_box(th)
         end if
