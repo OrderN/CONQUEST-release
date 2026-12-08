@@ -1838,6 +1838,10 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/11/17 15:25
+  !!  MODIFICATION HISTORY
+  !!   2026/12/08 Augustin Lu
+  !!    Advance ibeg_atom for each atom, so that flag_movable is read for
+  !!    the right atom (as in vVerlet_r_dt)
   !!  SOURCE
   !!  
   subroutine propagate_r_mttk(baro, dt, v, flag_movable)
@@ -1891,6 +1895,7 @@ contains
           z_atom_cell(i) = fac_r*z_atom_cell(i) + fac_v*v(3,i)
           atom_coord_diff(3,gatom) = z_atom_cell(i) - z_old
         end if
+        ibeg_atom = ibeg_atom + 3
       end do
     end if
 
