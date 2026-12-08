@@ -1546,6 +1546,10 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/11/17 13:59
+  !!  MODIFICATION HISTORY
+  !!   2026/12/08 Augustin Lu
+  !!    MTTK: count the ionic kinetic energy once. It was in both
+  !!    2*odnf*ke_ions and P_int, which includes the kinetic stress
   !!  SOURCE
   !!  
   subroutine update_G_box(baro, th)
@@ -1556,15 +1560,21 @@ contains
 
     ! local variables
     integer                                     :: i
-    real(double)                                :: tr_ke_stress
+    real(double)                                :: tr_ke_stress, tr_static
 
     if (inode==ionode .and. flag_MDdebug .and. iprint_MD > 3) &
       write(io_lun,'(4x,a)') "update_G_box"
 
     select case(baro%baro_type)
     case('mttk')
-      baro%G_eps = (two*baro%odnf*th%ke_ions + &
-                    three*(baro%P_int - baro%P_ext)*baro%volume)/baro%box_mass
+      ! G_eps = [(1 + 3/N_f)*2K + Tr(static stress) - 3*P_ext*V]/W
+      ! (Martyna et al., Mol. Phys. 87, 1117 (1996)). The kinetic part is
+      ! taken from th%ke_ions only, which is kept up to date as the
+      ! velocities are scaled in propagate_npt_mttk; P_int also contains it.
+      tr_static = baro%static_stress(1,1) + baro%static_stress(2,2) + &
+                  baro%static_stress(3,3)
+      baro%G_eps = (two*baro%odnf*th%ke_ions + tr_static - &
+                    three*baro%P_ext*baro%volume)/baro%box_mass
     case('pr')
       if (leqi(md_cell_constraint, 'volume')) then
         baro%G_eps = (two*th%ke_ions/md_ndof_ions + &
