@@ -2001,6 +2001,9 @@ contains
   !!   2026/12/08 Augustin Lu
   !!    Scale ion velocities with the ionic thermostat v_eta(1), not the
   !!    cell thermostat v_eta_cell(1), when MD.CellNHC is true
+  !!   2026/12/08 Augustin Lu
+  !!    Forward NHC sweep: update the force on thermostat k+1 after
+  !!    thermostat k's velocity is fully updated (Martyna et al. 1996)
   !!  SOURCE
   !!  
   subroutine propagate_npt_mttk(baro, th, ke, v)
@@ -2090,9 +2093,9 @@ contains
         do i_nhc=1,th%n_nhc-1 ! loop over NH thermostats in forward order
           ! Trotter expansion to avoid sinh singularity
           call th%propagate_v_eta_exp(i_nhc, th%dt_ys(i_ys), one_eighth)
-          call th%update_G_nhc(i_nhc+1, baro%e_barostat)
           call th%propagate_v_eta_lin(i_nhc, th%dt_ys(i_ys), quarter)
           call th%propagate_v_eta_exp(i_nhc, th%dt_ys(i_ys), one_eighth)
+          call th%update_G_nhc(i_nhc+1, baro%e_barostat)
         end do
         call th%propagate_v_eta_lin(th%n_nhc, th%dt_ys(i_ys), quarter)
       end do  ! Yoshida-Suzuki loop
