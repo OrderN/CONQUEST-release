@@ -1950,6 +1950,9 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/11/17 15:16
+  !!  MODIFICATION HISTORY
+  !!   2026/12/08 Augustin Lu
+  !!    Added the missing factor x2 on the c2 term, so that f(0) = 1
   !!  SOURCE
   !!  
   function poly_sinhx_x(baro, x) result(f)
@@ -1962,7 +1965,7 @@ contains
     real(double)                          :: f, x2
 
     x2 = x**2
-    f = (((baro%c8*x2 + baro%c6)*x2 + baro%c4)*x2 + baro%c2) + one
+    f = (((baro%c8*x2 + baro%c6)*x2 + baro%c4)*x2 + baro%c2)*x2 + one
 
   end function poly_sinhx_x
   !!***
