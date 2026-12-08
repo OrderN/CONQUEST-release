@@ -251,8 +251,14 @@ jobs:
           diagnostic = os.environ.get("HYBRID_DIAGNOSTICS", "false") == "true"
           binding = os.environ.get("MPI_BINDING", "none")
           env = os.environ.copy()
+          # Ubuntu 22.04 ships OpenBLAS 0.3.20. On runners whose CPU reports
+          # avx512_bf16 (e.g. Intel Xeon 6973P-C), that version selects its
+          # COOPERLAKE kernels, whose DGEMM is wrong for m=n >= 200 (all
+          # transposes). Haswell kernels run on every x86-64 runner.
+          # Not needed with OpenBLAS >= 0.3.26 (Ubuntu 24.04).
           env.update(OMP_NUM_THREADS=str(threads), OMP_STACKSIZE="100M",
-                     OPENBLAS_NUM_THREADS="1")
+                     OPENBLAS_NUM_THREADS="1", OPENBLAS_CORETYPE="Haswell",
+                     OPENBLAS_VERBOSE="2")
           rows = []
           failures = []
 
