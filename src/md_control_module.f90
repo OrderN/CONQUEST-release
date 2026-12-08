@@ -1984,6 +1984,10 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/11/17 15:55
+  !!  MODIFICATION HISTORY
+  !!   2026/12/08 Augustin Lu
+  !!    Velocities v are now assumed-shape (were dimension(3,3), so only
+  !!    the first three atoms were scaled)
   !!  SOURCE
   !!  
   subroutine propagate_npt_mttk(baro, th, ke, v)
@@ -1992,7 +1996,7 @@ contains
     class(type_barostat), intent(inout)     :: baro
     type(type_thermostat), intent(inout)    :: th
     real(double), intent(in)                :: ke
-    real(double), dimension(3,3), intent(inout) :: v
+    real(double), dimension(:,:), intent(inout) :: v
 
     ! local variables
     integer                                 :: i_mts, i_ys, i_nhc
