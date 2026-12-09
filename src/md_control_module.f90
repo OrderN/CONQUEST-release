@@ -965,6 +965,8 @@ contains
   !!   2018/10/31 zamaan
   !!    Now does both particle and box NHC integration, since they are
   !!    orthogonal. Renamed from propagte_nvt_nhc to integrate_nhc.
+  !!   2026/12/09 Augustin Lu
+  !!    Fixed ke_ions scaling in Yoshida-Suzuki/MTS substeps
   !!  SOURCE
   !!  
   subroutine integrate_nhc(th, baro, v, ke)
@@ -1017,7 +1019,7 @@ contains
         ! adjust the velocity scaling factor, scale the kinetic energy
         fac = exp(-half*th%dt_ys(i_ys)*th%v_eta(1))
         v_sfac = v_sfac*fac
-        th%ke_ions = th%ke_ions*v_sfac**2
+        th%ke_ions = th%ke_ions*fac**2
 
         if (th%cell_nhc) then
           ! Update the box velocities
