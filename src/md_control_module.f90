@@ -371,6 +371,9 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/10/24 10:30
+  !!  MODIFICATION HISTORY
+  !!   2026/12/09 Augustin Lu
+  !!    Initialise v_eta_cell with m_nhc_cell(1), not m_nhc(1)
   !!  SOURCE
   !!  
   subroutine init_nhc(th, dt)
@@ -458,7 +461,7 @@ contains
     th%v_eta_cell = zero
     th%G_nhc_cell = zero
     if (th%cell_nhc) then
-      th%v_eta_cell = sqrt(two*th%T_ext*fac_Kelvin2Hartree/th%m_nhc(1)) 
+      th%v_eta_cell = sqrt(two*th%T_ext*fac_Kelvin2Hartree/th%m_nhc_cell(1))
       do i=2,th%n_nhc
         th%G_nhc_cell(i) = (th%m_nhc_cell(i-1)*th%v_eta_cell(i-1)**2 - &
                            & th%T_ext*fac_Kelvin2Hartree)/th%m_nhc_cell(i)
