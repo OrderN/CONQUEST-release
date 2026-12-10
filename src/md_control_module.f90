@@ -272,6 +272,9 @@ contains
   !!    Zamaan Raza 
   !!  CREATION DATE
   !!   2018/05/16 16:45
+  !!  MODIFICATION HISTORY
+  !!   2026/12/11 Augustin Lu
+  !!    No cell degrees of freedom without a barostat
   !!  SOURCE
   !!  
   subroutine init_thermo(th, thermo_type, baro_type, dt, ndof, tau_T, ke_ions)
@@ -324,6 +327,7 @@ contains
     select case(th%baro_type)
     case('none')
       md_cell_constraint = 'fixed'
+      th%cell_ndof = 0
       th%cell_nhc = .false.
     case('pr')
       ! For NPT stochastic velocity rescaling we also need to thermostat the box
