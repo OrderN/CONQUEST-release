@@ -647,6 +647,9 @@ contains
 !!    Add parameters for xsf and xyz output frequency
 !!   2023/10/09 lu
 !!    Added variables to enable simulations with a variable temperature
+!!   2026/12/11 Augustin Lu
+!!    Variable temperature: SVR target kinetic energy counts the same
+!!    degrees of freedom as in init_thermo
 !!  SOURCE
 !!
   subroutine md_run (fixed_potential, vary_mu, total_energy)
@@ -853,7 +856,9 @@ contains
          ! Stops when target temperature has been reached (i.e. abs(dT) < abs(temp_change_step) )
          temp_change_step = md_variable_temperature_rate * mdl%timestep ! Unit is K
          mdl%T_ext = mdl%T_ext + temp_change_step
-         thermo%ke_target = half*md_ndof_ions*fac_Kelvin2Hartree*mdl%T_ext ! Update target ke for SVR
+         ! Update target ke for SVR (cell_ndof is zero without a barostat)
+         thermo%ke_target = half*(thermo%ndof+thermo%cell_ndof)* &
+              fac_Kelvin2Hartree*mdl%T_ext
 
          if (inode==ionode .and. iprint_MD > 0) &
            write(io_lun,fmt='(6x, "Thermostat temperature at step ", i5, ": ", f9.1, " K")') iter, mdl%T_ext
