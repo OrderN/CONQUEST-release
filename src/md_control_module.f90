@@ -1608,6 +1608,9 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/11/17 14:12
+  !!  MODIFICATION HISTORY
+  !!   2026/12/08 Augustin Lu
+  !!    Put both debug writes inside the if block
   !!  SOURCE
   !!  
   subroutine propagate_eps_lin(baro, dt, dtfac)
@@ -1619,9 +1622,10 @@ contains
 
     baro%eps = baro%eps + dtfac*dt*baro%v_eps
 
-    if (inode==ionode .and. flag_MDdebug .and. iprint_MD > 4) &
+    if (inode==ionode .and. flag_MDdebug .and. iprint_MD > 4) then
       write(io_lun,'(4x,a)') "propagate_eps_lin"
       write(io_lun,'(6x,a,e16.8)') "eps:        ", baro%eps
+    end if
 
   end subroutine propagate_eps_lin
   !!***
