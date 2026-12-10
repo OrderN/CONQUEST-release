@@ -371,6 +371,9 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/10/24 10:30
+  !!  MODIFICATION HISTORY
+  !!   2026/12/09 Augustin Lu
+  !!    Initialise v_eta_cell with m_nhc_cell(1), not m_nhc(1)
   !!  SOURCE
   !!  
   subroutine init_nhc(th, dt)
@@ -458,7 +461,7 @@ contains
     th%v_eta_cell = zero
     th%G_nhc_cell = zero
     if (th%cell_nhc) then
-      th%v_eta_cell = sqrt(two*th%T_ext*fac_Kelvin2Hartree/th%m_nhc(1)) 
+      th%v_eta_cell = sqrt(two*th%T_ext*fac_Kelvin2Hartree/th%m_nhc_cell(1))
       do i=2,th%n_nhc
         th%G_nhc_cell(i) = (th%m_nhc_cell(i-1)*th%v_eta_cell(i-1)**2 - &
                            & th%T_ext*fac_Kelvin2Hartree)/th%m_nhc_cell(i)
@@ -965,6 +968,8 @@ contains
   !!   2018/10/31 zamaan
   !!    Now does both particle and box NHC integration, since they are
   !!    orthogonal. Renamed from propagte_nvt_nhc to integrate_nhc.
+  !!   2026/12/09 Augustin Lu
+  !!    Fixed ke_ions substep scaling and forward NHC sweep order
   !!  SOURCE
   !!  
   subroutine integrate_nhc(th, baro, v, ke)
@@ -1001,7 +1006,7 @@ contains
       do i_ys=1,th%n_ys     ! Yoshida-Suzuki loop
         if (inode==ionode .and. flag_MDdebug .and. iprint_MD + min_layer > 3) then
           write(io_lun,'(4x,a,i8)') trim(prefix)//" i_ys  = ", i_ys
-          write(io_lun,'(4x,a,i8)') trim(prefix)//" dt_ys = ", th%dt_ys(i_ys)
+          write(io_lun,'(4x,a,f12.6)') trim(prefix)//" dt_ys = ", th%dt_ys(i_ys)
         end if
         ! Reverse part of Trotter expansion: update thermostat force/velocity
         call th%propagate_v_eta_lin(th%n_nhc, th%dt_ys(i_ys), quarter)
@@ -1017,7 +1022,7 @@ contains
         ! adjust the velocity scaling factor, scale the kinetic energy
         fac = exp(-half*th%dt_ys(i_ys)*th%v_eta(1))
         v_sfac = v_sfac*fac
-        th%ke_ions = th%ke_ions*v_sfac**2
+        th%ke_ions = th%ke_ions*fac**2
 
         if (th%cell_nhc) then
           ! Update the box velocities
@@ -1044,9 +1049,9 @@ contains
         do i_nhc=1,th%n_nhc-1 ! loop over NH thermostats in forward order
           ! Trotter expansion to avoid sinh singularity
           call th%propagate_v_eta_exp(i_nhc, th%dt_ys(i_ys), one_eighth)
-          call th%update_G_nhc(i_nhc+1, baro%e_barostat)
           call th%propagate_v_eta_lin(i_nhc, th%dt_ys(i_ys), quarter)
           call th%propagate_v_eta_exp(i_nhc, th%dt_ys(i_ys), one_eighth)
+          call th%update_G_nhc(i_nhc+1, baro%e_barostat)
         end do
         call th%propagate_v_eta_lin(th%n_nhc, th%dt_ys(i_ys), quarter)
       end do  ! Yoshida-Suzuki loop
