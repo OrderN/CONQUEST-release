@@ -157,3 +157,142 @@ jobs:
     - name: Check test results
       working-directory: ${{github.workspace}}/testsuite
       run: pytest test_check_output.py
+
+  windows-msys2:
+    name: Windows MSYS2 -- ${{matrix.np}} processes -- ${{matrix.threads}} threads
+    runs-on: windows-latest
+    env:
+      OMP_NUM_THREADS: ${{matrix.threads}}
+      OPENBLAS_NUM_THREADS: 1
+      OMP_STACKSIZE: 100M
+    strategy:
+      fail-fast: false
+      matrix:
+        np:
+          - 1
+          - 2
+        threads:
+          - 1
+          - 2
+
+    steps:
+    # Prevent Git from converting shell scripts and other text files to CRLF.
+    - name: Disable automatic CRLF conversion
+      shell: pwsh
+      run: git config --global core.autocrlf input
+
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: '0'
+
+    # Install the native Microsoft MPI runtime.
+    - name: Install Microsoft MPI
+      uses: mpi4py/setup-mpi@v1
+      with:
+        mpi: msmpi
+
+    # Set up the UCRT64 environment used by system.msys2.make.
+    - name: Set up MSYS2 UCRT64
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: true
+        # Allow the Microsoft MPI runtime installed in Windows
+        # to be visible inside the MSYS2 environment.
+        path-type: inherit
+        install: >-
+          make
+          git
+          mingw-w64-ucrt-x86_64-gcc-fortran
+          mingw-w64-ucrt-x86_64-msmpi
+          mingw-w64-ucrt-x86_64-openblas
+          mingw-w64-ucrt-x86_64-scalapack
+          mingw-w64-ucrt-x86_64-fftw
+          mingw-w64-ucrt-x86_64-libxc
+          mingw-w64-ucrt-x86_64-python
+          mingw-w64-ucrt-x86_64-python-pytest
+          mingw-w64-ucrt-x86_64-python-numpy
+
+    - name: Check Windows toolchain
+      shell: msys2 {0}
+      run: |
+        echo "MSYSTEM=$MSYSTEM"
+        echo "OMP_NUM_THREADS=$OMP_NUM_THREADS"
+        mpifort --version
+        which mpiexec
+        python --version
+
+    - name: Build
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/src
+      run: |
+        make -j ${{matrix.np}} SYSTEM=msys2
+        test -f ../bin/Conquest.exe
+
+    - name: Run test 001
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/testsuite/test_001_bulk_Si_1proc_Diag
+      run: |
+        mpiexec -n ${{matrix.np}} ../../bin/Conquest.exe
+        cat Conquest_out
+
+    - name: Run test 002
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/testsuite/test_002_bulk_Si_1proc_OrderN
+      run: |
+        mpiexec -n ${{matrix.np}} ../../bin/Conquest.exe
+        cat Conquest_out
+
+    - name: Run test 003
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/testsuite/test_003_bulk_BTO_polarisation
+      run: |
+        mpiexec -n ${{matrix.np}} ../../bin/Conquest.exe
+        cat Conquest_out
+
+    - name: Run test 004
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/testsuite/test_004_isol_C2H4_4proc_PBE0CRI
+      run: |
+        mpiexec -n ${{matrix.np}} ../../bin/Conquest.exe
+        cat Conquest_out
+
+    - name: Run test 005
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/testsuite/test_005_isol_C2H4_4proc_PBE0GTO
+      run: |
+        mpiexec -n ${{matrix.np}} ../../bin/Conquest.exe
+        cat Conquest_out
+
+    - name: Run test 006
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/testsuite/test_006_isol_C2H4_4proc_PBE0ERI
+      run: |
+        mpiexec -n ${{matrix.np}} ../../bin/Conquest.exe
+        cat Conquest_out
+
+    - name: Run test 007
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/testsuite/test_007_isol_CH_spinpol_1proc_PBE0CRI
+      run: |
+        mpiexec -n ${{matrix.np}} ../../bin/Conquest.exe
+        cat Conquest_out
+
+    - name: Run test 008
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/testsuite/test_008_surface_dipole
+      run: |
+        mpiexec -n ${{matrix.np}} ../../bin/Conquest.exe
+        cat Conquest_out
+
+    - name: Run test 009
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/testsuite/test_009_DFT_plus_U
+      run: |
+        mpiexec -n ${{matrix.np}} ../../bin/Conquest.exe
+        cat Conquest_out
+
+    - name: Check test results
+      shell: msys2 {0}
+      working-directory: ${{github.workspace}}/testsuite
+      run: pytest test_check_output.py
