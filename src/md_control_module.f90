@@ -275,7 +275,8 @@ contains
   !!  MODIFICATION HISTORY
   !!   2026/12/11 Augustin Lu
   !!    No cell degrees of freedom without a barostat; the SVR target
-  !!    kinetic energy counts the active ionic degrees of freedom, not 3N
+  !!    kinetic energy counts the active ionic degrees of freedom, not 3N;
+  !!    so does the temperature, here and in get_temperature_and_ke
   !!  SOURCE
   !!  
   subroutine init_thermo(th, thermo_type, baro_type, dt, ndof, tau_T, ke_ions)
@@ -302,7 +303,7 @@ contains
     prefix = return_prefix(subname, min_layer)
     if (inode==ionode .and. iprint_MD + min_layer > 1) &
       write(io_lun,'(4x,a)') trim(prefix)//" starting"
-    th%T_int = two*ke_ions/fac_Kelvin2Hartree/md_ndof_ions
+    th%T_int = two*ke_ions/fac_Kelvin2Hartree/max(ndof,1)
     th%T_ext = temp_ion
     th%dt = dt
     th%ndof = ndof
@@ -663,7 +664,7 @@ contains
         end do
       end do
     end do 
-    th%T_int = KE/fac_Kelvin2Hartree/md_ndof_ions
+    th%T_int = KE/fac_Kelvin2Hartree/max(th%ndof,1)
     KE = half*KE
     th%ke_ions = KE
 !    trace = baro%ke_stress(1,1) + baro%ke_stress(2,2) + baro%ke_stress(3,3)
