@@ -274,7 +274,8 @@ contains
   !!   2018/05/16 16:45
   !!  MODIFICATION HISTORY
   !!   2026/12/11 Augustin Lu
-  !!    No cell degrees of freedom without a barostat
+  !!    No cell degrees of freedom without a barostat; the SVR target
+  !!    kinetic energy counts the active ionic degrees of freedom, not 3N
   !!  SOURCE
   !!  
   subroutine init_thermo(th, thermo_type, baro_type, dt, ndof, tau_T, ke_ions)
@@ -306,7 +307,7 @@ contains
     th%dt = dt
     th%ndof = ndof
     th%ke_ions = ke_ions
-    th%ke_target = half*md_ndof_ions*fac_Kelvin2Hartree*th%T_ext
+    th%ke_target = half*th%ndof*fac_Kelvin2Hartree*th%T_ext
     th%tau_T = tau_T
     th%thermo_type = thermo_type
     th%baro_type = baro_type
