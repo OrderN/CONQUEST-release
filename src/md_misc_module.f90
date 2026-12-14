@@ -418,6 +418,7 @@ contains
              case('svr')
                 call thermo%get_svr_thermo_sf(MDtimestep/two, baro)
                 call thermo%v_rescale(velocity)
+                call thermo%get_thermostat_energy
                 call baro%scale_box_velocity(thermo)
                 call thermo%get_temperature_and_ke(baro, velocity, &
                      mdl%ion_kinetic_energy)
