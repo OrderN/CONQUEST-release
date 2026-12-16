@@ -1449,7 +1449,7 @@ contains
       baro%P_int = baro%P_int + baro%total_stress(i,i)
     end do
     baro%P_int = baro%P_int*third
-    baro%PV = baro%volume*baro%P_ext/HaBohr3ToGPa
+    baro%PV = baro%volume*baro%P_ext
     if (present(final_call)) then
       if (inode==ionode .and. iprint_MD + min_layer > 1) then
         write(io_lun,'(4x,a,f12.6," GPa")') trim(prefix)//"  P: ",baro%P_int*HaBohr3ToGPa
