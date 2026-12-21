@@ -326,11 +326,7 @@ contains
        !
        ! Set number of shells to read
        !
-       if(paos%flag_perturb_polarise) then
-          n_shells_read = paos%n_shells-1
-       else
-          n_shells_read = paos%n_shells
-       end if
+       n_shells_read = paos%n_shells
        !
        ! Read zetas for each shell
        !
@@ -340,10 +336,6 @@ contains
           if(paos%nzeta(j)>maxl) maxl = paos%nzeta(j)
           n_paos = n_paos + paos%nzeta(j)
        end do
-       if(paos%flag_perturb_polarise) then
-          call set_polarisation
-          paos%nzeta(paos%n_shells) = paos%nzeta(paos%polarised_shell)
-       end if
        !
        ! Allocate
        !
@@ -374,10 +366,6 @@ contains
           end if
           if(ios/=0) call line_read_error(basis_block_string,ios,j)
        end do
-       if(paos%flag_perturb_polarise) then
-          paos%cutoff(:,paos%n_shells) = paos%cutoff(:,paos%polarised_shell)
-          paos%energy(:,paos%n_shells) = paos%energy(:,paos%polarised_shell)
-       end if
        !
        ! Check for confinement potentials
        !
@@ -387,10 +375,6 @@ contains
                   paos%width(j),paos%prefac(j)
           if(ios/=0) call line_read_error(basis_block_string,ios,j)
           end do
-          if(paos%flag_perturb_polarise) then
-             paos%width(paos%n_shells) = paos%width(paos%polarised_shell)
-             paos%prefac(paos%n_shells) = paos%prefac(paos%polarised_shell)
-          end if
        end if
        !
        ! Sort the energies/cutoffs so that largest is first
