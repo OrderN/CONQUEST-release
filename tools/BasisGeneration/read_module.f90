@@ -251,13 +251,8 @@ contains
           if(paos%n_shells==0) call cq_abort("Number of PAO shells not specified in atom block")
           if(val%n_occ>paos%n_shells) &
                call cq_abort("More valence shells in PP than in Atom.BasisBlock ",val%n_occ,paos%n_shells)
-          ! Close species block
-          call fdf_endblock
-          call read_basis_block(input_string)
           flag_default_cutoffs = .false.
        else
-          ! Close species block
-          call fdf_endblock
           flag_default_cutoffs = .true.
        end if
        !
@@ -267,13 +262,13 @@ contains
        ! If there are no polarisation orbitals, change default
        if(basis_size == minimal .or. paos%n_shells==val%n_occ) flag_default = .false.
        paos%flag_perturb_polarise = fdf_boolean("Atom.Perturbative_Polarised",flag_default)
+       paos%polarised_shell = 0
        if(paos%flag_perturb_polarise .and. flag_default) then
           ! This is for compatibility but should be false
           flag_use_Vl = fdf_boolean('Atom.UseVl',flag_gen_use_Vl)
           ! Do we have state to polarise? 
           paos%polarised_n = fdf_integer("Atom.PolarisedN",0)
           paos%polarised_l = fdf_integer("Atom.PolarisedL",-1)
-          paos%polarised_shell = 0
           !
           ! Default to outer shell (or previous if outer shell has l=2)
           !
@@ -293,6 +288,9 @@ contains
        else if(paos%flag_perturb_polarise .and. (.not.flag_default)) then
           call cq_abort("Can't set Atom.Perturbative_Polarised T with no polarisation orbitals")
        end if
+       ! Close species block (after reading all atom keywords), then read basis block
+       call fdf_endblock
+       if(.NOT.flag_default_cutoffs) call read_basis_block(input_string)
     else
        call cq_abort("Can't find species block for label "//species_label(species))
     end if ! if fdf_block(species(species)) - is this species defined ?!
