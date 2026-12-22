@@ -1,7 +1,7 @@
 # System-specific makefile for Windows using MSYS2 (UCRT64 environment).
 #
 # Required packages (run in an MSYS2 UCRT64 shell):
-#   pacman -S make git mingw-w64-ucrt-x86_64-{gcc-fortran,msmpi,openblas,scalapack,fftw,libxc}
+#   pacman -S make git perl mingw-w64-ucrt-x86_64-{gcc-fortran,msmpi,openblas,scalapack,fftw,libxc}
 # The MS-MPI runtime (mpiexec, smpd) must be installed separately from
 # Microsoft (e.g. "winget install Microsoft.msmpi").
 #
