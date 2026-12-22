@@ -175,7 +175,7 @@ contains
                    den = zero
                    call pao_to_grid(band_full_to_active(band), kp, ispin, psi)
                    if (.not.flag_outputWF_real) then
-                      den = real(psi)**2 + aimag(psi)**2   ! band density
+                      den = psi*conjg(psi)   ! band density
                    else
                       den = real(psi)        ! only real-part of WF
                    endif
@@ -198,7 +198,7 @@ contains
                      eigenvalues(band,kp,ispin) <= Emax(ispin) .and. &
                      band_active_kp(band,kp,ispin)==1) then
                    call pao_to_grid(band_full_to_active(band), kp, ispin, psi)
-                   integral = gpv*sum(real(psi)**2 + aimag(psi)**2)
+                   integral = gpv*sum(psi*conjg(psi))
                    integral_deviation = abs(integral - one)
                    max_band_integral_deviation = max(integral_deviation, max_band_integral_deviation)
                    ! Check for problems with band integral
@@ -206,7 +206,7 @@ contains
                         write(*,fmt='(4x,"Integral of band ",i5," spin ",i1," at kp ",i5," is ",f17.10)') &
                         band,ispin,kp,integral
                    if (.not.flag_outputWF_real) then
-                      den = den + (real(psi)**2 + aimag(psi)**2)*wtk(kp)   ! band density
+                      den = den + psi*conjg(psi)*wtk(kp)   ! band density
                    else
                       den = den + real(psi)*wtk(kp)        ! only real-part of WF
                    endif
@@ -251,7 +251,7 @@ contains
                    den = zero
                    call pao_to_grid(band_full_to_active(band_proc_no(band)), kp, ispin, psi)
                    if (.not.flag_outputWF_real) then
-                      den = real(psi)**2 + aimag(psi)**2   ! band density
+                      den = psi*conjg(psi)   ! band density
                    else
                       den = real(psi)        ! only real-part of WF
                    endif
@@ -272,7 +272,7 @@ contains
                 ! This clause is needed in case the user chose an energy range that only selects some k-points
                 if(band_active_kp(band_proc_no(band),kp,ispin)==1) then
                    call pao_to_grid(band_full_to_active(band_proc_no(band)), kp, ispin, psi)
-                   integral = gpv*sum(real(psi)**2 + aimag(psi)**2)
+                   integral = gpv*sum(psi*conjg(psi))
                    integral_deviation = abs(integral - one)
                    max_band_integral_deviation = max(integral_deviation, max_band_integral_deviation)
                    ! Check for problems with band integral
@@ -280,7 +280,7 @@ contains
                         write(*,fmt='(4x,"Integral of band ",i5," spin ",i1," at kp ",i5," is ",f17.10)') &
                         band_proc_no(band),ispin,kp,integral
                    if (.not.flag_outputWF_real) then
-                      den = den + (real(psi)**2 + aimag(psi)**2)*wtk(kp)   ! band density
+                      den = den + psi*conjg(psi)*wtk(kp)   ! band density
                    else
                       den = den + real(psi)*wtk(kp)        ! only real-part of WF
                    endif
