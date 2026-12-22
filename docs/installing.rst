@@ -266,7 +266,7 @@ Install needed packages
     echo $MSYSTEM          # Must print UCRT64
     pacman -Syu            # Repeat (reopening the UCRT64 shell) until there is nothing left to update
 
-    pacman -S --needed make git                                             # Build tools
+    pacman -S --needed make git perl                                        # Build tools
     pacman -S --needed mingw-w64-ucrt-x86_64-gcc-fortran                    # GCC and gfortran
     pacman -S --needed mingw-w64-ucrt-x86_64-msmpi                          # MPI headers, libraries and mpifort
     pacman -S --needed mingw-w64-ucrt-x86_64-fftw                           # FFT
