@@ -455,7 +455,7 @@ contains
     use GenComms,      only: inode, ionode
     use global_module, only: iprint_MD, min_layer
     use io_module,      only: return_prefix
-    use md_control,     only: type_barostat
+    use md_control,     only: type_barostat, md_cell_constraint
 
     ! passed variables
     type(type_barostat), intent(inout)  :: baro
@@ -478,7 +478,11 @@ contains
           select case(md_baro_type)
           case('pr')
              call baro%propagate_box_ssm
-             call vVerlet_r_dt(MDtimestep,ion_velocity,flag_movable)
+             if (leqi(md_cell_constraint, 'volume')) then
+                call baro%propagate_r_mttk(MDtimestep, ion_velocity, flag_movable)
+             else
+                call vVerlet_r_dt(MDtimestep,ion_velocity,flag_movable)
+             end if
              call baro%propagate_box_ssm
           case('mttk')
              call baro%propagate_r_mttk(MDtimestep, ion_velocity, flag_movable)
