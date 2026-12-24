@@ -371,6 +371,9 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/10/24 10:30
+  !!  MODIFICATION HISTORY
+  !!   2026/12/09 Augustin Lu
+  !!    Initialise v_eta_cell with m_nhc_cell(1), not m_nhc(1)
   !!  SOURCE
   !!  
   subroutine init_nhc(th, dt)
@@ -458,7 +461,7 @@ contains
     th%v_eta_cell = zero
     th%G_nhc_cell = zero
     if (th%cell_nhc) then
-      th%v_eta_cell = sqrt(two*th%T_ext*fac_Kelvin2Hartree/th%m_nhc(1)) 
+      th%v_eta_cell = sqrt(two*th%T_ext*fac_Kelvin2Hartree/th%m_nhc_cell(1))
       do i=2,th%n_nhc
         th%G_nhc_cell(i) = (th%m_nhc_cell(i-1)*th%v_eta_cell(i-1)**2 - &
                            & th%T_ext*fac_Kelvin2Hartree)/th%m_nhc_cell(i)
@@ -965,6 +968,8 @@ contains
   !!   2018/10/31 zamaan
   !!    Now does both particle and box NHC integration, since they are
   !!    orthogonal. Renamed from propagte_nvt_nhc to integrate_nhc.
+  !!   2026/12/09 Augustin Lu
+  !!    Fixed ke_ions substep scaling and forward NHC sweep order
   !!  SOURCE
   !!  
   subroutine integrate_nhc(th, baro, v, ke)
@@ -1001,7 +1006,7 @@ contains
       do i_ys=1,th%n_ys     ! Yoshida-Suzuki loop
         if (inode==ionode .and. flag_MDdebug .and. iprint_MD + min_layer > 3) then
           write(io_lun,'(4x,a,i8)') trim(prefix)//" i_ys  = ", i_ys
-          write(io_lun,'(4x,a,i8)') trim(prefix)//" dt_ys = ", th%dt_ys(i_ys)
+          write(io_lun,'(4x,a,f12.6)') trim(prefix)//" dt_ys = ", th%dt_ys(i_ys)
         end if
         ! Reverse part of Trotter expansion: update thermostat force/velocity
         call th%propagate_v_eta_lin(th%n_nhc, th%dt_ys(i_ys), quarter)
@@ -1017,7 +1022,7 @@ contains
         ! adjust the velocity scaling factor, scale the kinetic energy
         fac = exp(-half*th%dt_ys(i_ys)*th%v_eta(1))
         v_sfac = v_sfac*fac
-        th%ke_ions = th%ke_ions*v_sfac**2
+        th%ke_ions = th%ke_ions*fac**2
 
         if (th%cell_nhc) then
           ! Update the box velocities
@@ -1044,9 +1049,9 @@ contains
         do i_nhc=1,th%n_nhc-1 ! loop over NH thermostats in forward order
           ! Trotter expansion to avoid sinh singularity
           call th%propagate_v_eta_exp(i_nhc, th%dt_ys(i_ys), one_eighth)
-          call th%update_G_nhc(i_nhc+1, baro%e_barostat)
           call th%propagate_v_eta_lin(i_nhc, th%dt_ys(i_ys), quarter)
           call th%propagate_v_eta_exp(i_nhc, th%dt_ys(i_ys), one_eighth)
+          call th%update_G_nhc(i_nhc+1, baro%e_barostat)
         end do
         call th%propagate_v_eta_lin(th%n_nhc, th%dt_ys(i_ys), quarter)
       end do  ! Yoshida-Suzuki loop
@@ -1546,6 +1551,10 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/11/17 13:59
+  !!  MODIFICATION HISTORY
+  !!   2026/12/08 Augustin Lu
+  !!    MTTK: count the ionic kinetic energy once. It was in both
+  !!    2*odnf*ke_ions and P_int, which includes the kinetic stress
   !!  SOURCE
   !!  
   subroutine update_G_box(baro, th)
@@ -1556,15 +1565,21 @@ contains
 
     ! local variables
     integer                                     :: i
-    real(double)                                :: tr_ke_stress
+    real(double)                                :: tr_ke_stress, tr_static
 
     if (inode==ionode .and. flag_MDdebug .and. iprint_MD > 3) &
       write(io_lun,'(4x,a)') "update_G_box"
 
     select case(baro%baro_type)
     case('mttk')
-      baro%G_eps = (two*baro%odnf*th%ke_ions + &
-                    three*(baro%P_int - baro%P_ext)*baro%volume)/baro%box_mass
+      ! G_eps = [(1 + 3/N_f)*2K + Tr(static stress) - 3*P_ext*V]/W
+      ! (Martyna et al., Mol. Phys. 87, 1117 (1996)). The kinetic part is
+      ! taken from th%ke_ions only, which is kept up to date as the
+      ! velocities are scaled in propagate_npt_mttk; P_int also contains it.
+      tr_static = baro%static_stress(1,1) + baro%static_stress(2,2) + &
+                  baro%static_stress(3,3)
+      baro%G_eps = (two*baro%odnf*th%ke_ions + tr_static - &
+                    three*baro%P_ext*baro%volume)/baro%box_mass
     case('pr')
       if (leqi(md_cell_constraint, 'volume')) then
         baro%G_eps = (two*th%ke_ions/md_ndof_ions + &
@@ -1608,6 +1623,9 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/11/17 14:12
+  !!  MODIFICATION HISTORY
+  !!   2026/12/08 Augustin Lu
+  !!    Put both debug writes inside the if block
   !!  SOURCE
   !!  
   subroutine propagate_eps_lin(baro, dt, dtfac)
@@ -1619,9 +1637,10 @@ contains
 
     baro%eps = baro%eps + dtfac*dt*baro%v_eps
 
-    if (inode==ionode .and. flag_MDdebug .and. iprint_MD > 4) &
+    if (inode==ionode .and. flag_MDdebug .and. iprint_MD > 4) then
       write(io_lun,'(4x,a)') "propagate_eps_lin"
       write(io_lun,'(6x,a,e16.8)') "eps:        ", baro%eps
+    end if
 
   end subroutine propagate_eps_lin
   !!***
@@ -1838,6 +1857,10 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/11/17 15:25
+  !!  MODIFICATION HISTORY
+  !!   2026/12/08 Augustin Lu
+  !!    Advance ibeg_atom for each atom, so that flag_movable is read for
+  !!    the right atom (as in vVerlet_r_dt)
   !!  SOURCE
   !!  
   subroutine propagate_r_mttk(baro, dt, v, flag_movable)
@@ -1891,6 +1914,7 @@ contains
           z_atom_cell(i) = fac_r*z_atom_cell(i) + fac_v*v(3,i)
           atom_coord_diff(3,gatom) = z_atom_cell(i) - z_old
         end if
+        ibeg_atom = ibeg_atom + 3
       end do
     end if
 
@@ -1950,6 +1974,9 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/11/17 15:16
+  !!  MODIFICATION HISTORY
+  !!   2026/12/08 Augustin Lu
+  !!    Added the missing factor x2 on the c2 term, so that f(0) = 1
   !!  SOURCE
   !!  
   function poly_sinhx_x(baro, x) result(f)
@@ -1962,7 +1989,7 @@ contains
     real(double)                          :: f, x2
 
     x2 = x**2
-    f = (((baro%c8*x2 + baro%c6)*x2 + baro%c4)*x2 + baro%c2) + one
+    f = (((baro%c8*x2 + baro%c6)*x2 + baro%c4)*x2 + baro%c2)*x2 + one
 
   end function poly_sinhx_x
   !!***
@@ -1976,6 +2003,16 @@ contains
   !!   Zamaan Raza
   !!  CREATION DATE
   !!   2017/11/17 15:55
+  !!  MODIFICATION HISTORY
+  !!   2026/12/08 Augustin Lu
+  !!    Velocities v are now assumed-shape (were dimension(3,3), so only
+  !!    the first three atoms were scaled)
+  !!   2026/12/08 Augustin Lu
+  !!    Scale ion velocities with the ionic thermostat v_eta(1), not the
+  !!    cell thermostat v_eta_cell(1), when MD.CellNHC is true
+  !!   2026/12/08 Augustin Lu
+  !!    Forward NHC sweep: update the force on thermostat k+1 after
+  !!    thermostat k's velocity is fully updated (Martyna et al. 1996)
   !!  SOURCE
   !!  
   subroutine propagate_npt_mttk(baro, th, ke, v)
@@ -1984,7 +2021,7 @@ contains
     class(type_barostat), intent(inout)     :: baro
     type(type_thermostat), intent(inout)    :: th
     real(double), intent(in)                :: ke
-    real(double), dimension(3,3), intent(inout) :: v
+    real(double), dimension(:,:), intent(inout) :: v
 
     ! local variables
     integer                                 :: i_mts, i_ys, i_nhc
@@ -2033,9 +2070,10 @@ contains
                                         v_eta_couple)
         end if
 
-        ! update ionic velocities, scale ion kinetic energy
+        ! update ionic velocities, scale ion kinetic energy (the ions are
+        ! always coupled to the ionic chain, whatever drives the box)
         if (leqi(md_cell_constraint, 'volume')) then
-          call baro%update_vscale_fac(th, th%dt_ys(i_ys), half, v_eta_couple, &
+          call baro%update_vscale_fac(th, th%dt_ys(i_ys), half, th%v_eta(1), &
                                       v_sfac)
           call baro%update_G_box(th)
         end if
@@ -2064,9 +2102,9 @@ contains
         do i_nhc=1,th%n_nhc-1 ! loop over NH thermostats in forward order
           ! Trotter expansion to avoid sinh singularity
           call th%propagate_v_eta_exp(i_nhc, th%dt_ys(i_ys), one_eighth)
-          call th%update_G_nhc(i_nhc+1, baro%e_barostat)
           call th%propagate_v_eta_lin(i_nhc, th%dt_ys(i_ys), quarter)
           call th%propagate_v_eta_exp(i_nhc, th%dt_ys(i_ys), one_eighth)
+          call th%update_G_nhc(i_nhc+1, baro%e_barostat)
         end do
         call th%propagate_v_eta_lin(th%n_nhc, th%dt_ys(i_ys), quarter)
       end do  ! Yoshida-Suzuki loop

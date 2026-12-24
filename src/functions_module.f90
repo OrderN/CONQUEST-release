@@ -48,6 +48,9 @@ contains
   !!   LAT
   !!  CREATION DATE
   !!   2021/06/14
+  !!  MODIFICATION HISTORY
+  !!   2026/12/07 Augustin Lu
+  !!    Fixed results for n < 2 and n = 2, and return at first divisor
   !!  SOURCE
   !!
 
@@ -61,6 +64,15 @@ contains
     !
     integer :: i, inf, sup
     !
+    ! 0, 1 and negative numbers are not prime; 2 is
+    if ( n < 2 ) then
+       is_prime = .false.
+       return
+    else if ( n == 2 ) then
+       is_prime = .true.
+       return
+    end if
+    !
     is_prime = .true.
     !
     inf = 2
@@ -69,6 +81,7 @@ contains
     do i = inf, sup
        if ( mod(n,i) == 0 ) then
           is_prime = .false.
+          return
        end if
     end do
     !

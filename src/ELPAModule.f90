@@ -13,18 +13,21 @@ module ELPA_module
   logical :: flag_elpa_GPU = .false.  ! Should ELPA use GPUs?
   character(len=16) :: elpa_solver = "ELPA1" ! ELPA1 or ELPA2
   character(len=16) :: elpa_kernel = "GENERIC"
-  integer :: elpa_API = 20241105
+  integer :: elpa_API_version = 20232311
   integer :: merow, mecol
+  integer :: comm_elpa = MPI_COMM_NULL ! parent communicator of this k-point process group
 
   class(elpa_t), pointer :: elp
 
   private
-  public :: flag_use_elpa, elpa_solver, elpa_kernel, elpa_API, flag_elpa_dummy, flag_elpa_GPU
+  public :: flag_use_elpa, elpa_solver, elpa_kernel, elpa_API_version, flag_elpa_dummy, flag_elpa_GPU
   public :: init_ELPA, end_ELPA, ELPA_zhegv
 
 contains
 
   subroutine init_ELPA (matrix_size, row_size, col_size, desc, info)
+
+    use ScalapackFormat, only: pgid
 
     implicit none
 
@@ -34,6 +37,7 @@ contains
 
     integer :: context, block_size_r, block_size_c
     integer :: numrows, numcols, merow, mecol  ! numrows= proc_rows, numcols=proc_cols
+    integer :: ierr
     character(len=12) :: subname = "init_ELPA:  "
 
     context      = desc(2)
@@ -59,7 +63,7 @@ contains
        call cq_abort("Diag.BlockSizeC should be less than or rqual to", (matrix_size-1)/numcols )
     end if
 
-    info = elpa_init(elpa_API)
+    info = elpa_init(elpa_API_version)
     if( info /= ELPA_OK ) call cq_abort("ELPA_Init: ELPA API version not supported")
 
     elp => elpa_allocate(info)
@@ -74,14 +78,18 @@ contains
     if( info /= ELPA_OK ) call cq_abort("ELPA_Init: Could not set parameter local_ncols")
     call elp%set( "nblk", block_size_r, info )
     if( info /= ELPA_OK ) call cq_abort("ELPA_Init: Could not set parameter nblk")
-    call elp%set( "mpi_comm_parent", MPI_COMM_WORLD, info )
+    ! With Diag.KProcGroups > 1 the BLACS grid covers one process group only,
+    ! so ELPA's parent communicator must hold exactly the ranks of that group
+    call MPI_Comm_split( MPI_COMM_WORLD, pgid, myid, comm_elpa, ierr )
+    if( ierr /= MPI_SUCCESS ) call cq_abort("ELPA_Init: MPI_Comm_split failed", ierr)
+    call elp%set( "mpi_comm_parent", comm_elpa, info )
     if( info /= ELPA_OK ) call cq_abort("ELPA_Init: Could not set parameter mpi_comm_parent")
     call elp%set( "process_row", merow, info )
     if( info /= ELPA_OK ) call cq_abort("ELPA_Init: Could not set parameter process_row")
     call elp%set( "process_col", mecol, info )
     if( info /= ELPA_OK ) call cq_abort("ELPA_Init: Could not set parameter process_col")
     call elp%set( "blacs_context", context, info )
-    if( info /= ELPA_OK ) call cq_abort("ELPA_Init: Could not set parameter blacs_cotext")
+    if( info /= ELPA_OK ) call cq_abort("ELPA_Init: Could not set parameter blacs_context")
 
     if(flag_elpa_GPU) info = elp%setup()
     select case( elpa_solver )
@@ -133,9 +141,12 @@ contains
     implicit none
 
     integer, intent(out) :: info
+    integer :: ierr
 
     call elpa_deallocate( elp, info )
     if( info /= ELPA_OK )  call cq_abort("end_ELPA: deallocation error")
+    call MPI_Comm_free( comm_elpa, ierr )
+    if( ierr /= MPI_SUCCESS ) call cq_abort("end_ELPA: MPI_Comm_free failed", ierr)
     call elpa_uninit( info )
     if( info /= ELPA_OK )  call cq_abort("end_ELPA: uninit error")
     return

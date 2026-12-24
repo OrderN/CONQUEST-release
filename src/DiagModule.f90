@@ -485,6 +485,8 @@ contains
   !!    for wavefunction coefficients scaled by overlap matrix (for pDOS)
   !!   2025/02/13 17:30 dave and nakata
   !!    Introduced expH_atomf and flag_WFatomf_buildK for pDOS with MSSFs
+  !!   2026/12/22 Augustin Lu
+  !!    Bug fix for wavefunction coefficient output with k-point parallelisation
   !!  SOURCE
   !!
   subroutine FindEvals(electrons)
@@ -950,7 +952,8 @@ contains
                               scaledEig, matS(spin_SF))
                       endif
                       flag_pDOS_buildK = .false.
-                      if(i==1) then
+                      ! Rewind files only at the first k-point
+                      if(kp==1) then
                          call write_wavefn_coeffs(evals(:,kp,spin),scaledEig,spin,tag="Sij",firstcall=1)
                       else
                          call write_wavefn_coeffs(evals(:,kp,spin),scaledEig,spin,tag="Sij")
@@ -971,13 +974,13 @@ contains
                    end if
                    ! write WFs
                    if (atomf.ne.sf) then ! MSSFs
-                      if(i==1) then
+                      if(kp==1) then
                          call write_wavefn_coeffs(evals(:,kp,spin),expH_atomf,spin,firstcall=1)
                       else
                          call write_wavefn_coeffs(evals(:,kp,spin),expH_atomf,spin)
                       end if
                    else   ! primitive PAOs
-                      if(i==1) then
+                      if(kp==1) then
                          call write_wavefn_coeffs(evals(:,kp,spin),expH(:,:,spin),spin,firstcall=1)
                       else
                          call write_wavefn_coeffs(evals(:,kp,spin),expH(:,:,spin),spin)
