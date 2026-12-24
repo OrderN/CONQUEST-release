@@ -4397,6 +4397,7 @@ contains
   !!   Initialise ionic velocities for MD via normal distribution
   !!  INPUTS
   !!   ni_in_cell : no. of atoms in the cell
+  !!   ndof       : no. of ionic degrees of freedom
   !!   velocity(3, ni_in_cell) : velocity in (fs * Ha/bohr)/amu unit
   !!   temp_ion  : temperature for atoms (ions)
   !!  USES
@@ -4418,12 +4419,14 @@ contains
   !!    Added rescaling after assignment of velocities so that temperature is correct
   !!   2022/10/03 17:14 dave
   !!    Return ionic KE
+  !!   2026/12/11 Augustin Lu
+  !!    Rescale to the temperature over the active degrees of freedom
   !!  SOURCE
   !!
-  subroutine init_velocity(ni_in_cell, temp, velocity, KE_ions)
+  subroutine init_velocity(ni_in_cell, ndof, temp, velocity, KE_ions)
 
     use datatypes,      only: double
-    use numbers,        only: three,two,twopi, zero, one, RD_ERR, half, three_halves
+    use numbers,        only: three,two,twopi, zero, one, RD_ERR, half
     use species_module, only: species, mass
     use global_module,  only: id_glob_inv, flag_move_atom, species_glob, &
                               iprint_MD, flag_FixCOM, min_layer
@@ -4433,7 +4436,7 @@ contains
 
     implicit none
 
-    integer,intent(in) :: ni_in_cell
+    integer,intent(in) :: ni_in_cell, ndof
     real(double),intent(in) :: temp
     real(double),intent(out):: velocity(3,ni_in_cell)
     real(double) :: KE_ions
@@ -4497,7 +4500,7 @@ contains
              KE_ions = KE_ions + half * massa * fac * velocity(dir,ia)**2
           end do
        end do
-       temp_ions = KE_ions/(three_halves*real(ni_in_cell,double)*fac_Kelvin2Hartree)
+       temp_ions = KE_ions/(half*real(ndof,double)*fac_Kelvin2Hartree)
        ! Find scaling factor for KE and hence velocity
        scale_temp = temp/temp_ions
        velocity = velocity*sqrt(scale_temp)

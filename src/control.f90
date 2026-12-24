@@ -647,6 +647,10 @@ contains
 !!    Add parameters for xsf and xyz output frequency
 !!   2023/10/09 lu
 !!    Added variables to enable simulations with a variable temperature
+!!   2026/12/11 Augustin Lu
+!!    Variable temperature: SVR target kinetic energy counts the same
+!!    degrees of freedom as in init_thermo
+!!    Printed ionic temperature uses the active degrees of freedom
 !!  SOURCE
 !!
   subroutine md_run (fixed_potential, vary_mu, total_energy)
@@ -714,6 +718,7 @@ contains
     
     ! Local variables
     integer       ::  iter, i, j, k, length, stat, i_first, i_last, md_ndof
+    integer       ::  n_report   ! md_ndof, or 1 with nothing moving (T = 0)
     integer       :: nequil ! number of equilibration steps - zamaan
     real(double)  :: energy1, energy0, dE, max, g0
     logical       :: done,second_call
@@ -774,6 +779,8 @@ contains
     end do
     !2020/Jul/30 TM
      if(flag_FixCOM) md_ndof = md_ndof-3
+    n_report = md_ndof
+    if (n_report == 0) n_report = 1
 
     if (inode==ionode) &
       write(io_lun,'(4x,a,i6," steps")') trim(prefix)//" starting MD run with ",MDn_steps
@@ -823,7 +830,7 @@ contains
             en_conv*mdl%dft_total_energy, en_units(energy_units), &
             en_conv*(mdl%ion_kinetic_energy+mdl%dft_total_energy), en_units(energy_units)
        if(iprint_MD + min_layer > 0) write(io_lun, fmt='(4x,"Ionic temperature       : ",f15.8," K")') &
-            mdl%ion_kinetic_energy / (three_halves * real(ni_in_cell,double) * fac_Kelvin2Hartree) 
+            mdl%ion_kinetic_energy / (half * real(n_report,double) * fac_Kelvin2Hartree)
     end if
 
     if (flag_fire_qMD) then
@@ -853,7 +860,9 @@ contains
          ! Stops when target temperature has been reached (i.e. abs(dT) < abs(temp_change_step) )
          temp_change_step = md_variable_temperature_rate * mdl%timestep ! Unit is K
          mdl%T_ext = mdl%T_ext + temp_change_step
-         thermo%ke_target = half*md_ndof_ions*fac_Kelvin2Hartree*mdl%T_ext ! Update target ke for SVR
+         ! Update target ke for SVR (cell_ndof is zero without a barostat)
+         thermo%ke_target = half*(thermo%ndof+thermo%cell_ndof)* &
+              fac_Kelvin2Hartree*mdl%T_ext
 
          if (inode==ionode .and. iprint_MD > 0) &
            write(io_lun,fmt='(6x, "Thermostat temperature at step ", i5, ": ", f9.1, " K")') iter, mdl%T_ext
@@ -997,7 +1006,7 @@ contains
                        en_conv*mdl%dft_total_energy, en_units(energy_units), &
                        en_conv*(mdl%ion_kinetic_energy+mdl%dft_total_energy), en_units(energy_units)
          if(iprint_MD + min_layer > 0) write(io_lun, fmt='(4x,"Ionic temperature       : ",f15.8," K")') &
-              mdl%ion_kinetic_energy / (three_halves * real(ni_in_cell,double) * fac_Kelvin2Hartree) 
+              mdl%ion_kinetic_energy / (half * real(n_report,double) * fac_Kelvin2Hartree)
        end if
 
        ! Analyse forces

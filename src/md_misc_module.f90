@@ -146,7 +146,7 @@ contains
           end do
        else
           if(temp_ion > RD_ERR) then
-             call init_velocity(ni_in_cell, temp_ion, ion_velocity, ion_ke)
+             call init_velocity(ni_in_cell, md_ndof, temp_ion, ion_velocity, ion_ke)
           end if
           ! atom_vels : 2020/Jul/30 -> 2024/May/21
           do i=1,ni_in_cell
