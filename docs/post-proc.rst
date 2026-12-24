@@ -37,6 +37,44 @@ calculations using blip functions.
 
 Go to :ref:`top <post-proc>`.
 
+.. _pp_threads:
+
+Running with OpenMP threads
++++++++++++++++++++++++++++
+
+Band densities and projected DOS can be computed with OpenMP threads.
+``PostProcessCQ`` supports OpenMP threads but not MPI: run it as one
+process, since with more MPI processes each one repeats the whole job.
+Compile it with OpenMP enabled in the system makefile
+(``OMPFLAGS= -fopenmp`` for gfortran, ``-qopenmp`` for Intel), set
+``OMP_NUM_THREADS`` to the number of physical cores, and run it directly:
+
+::
+
+   export OMP_NUM_THREADS=16
+   PostProcessCQ
+
+If you use ``mpirun``, the binding option must come **before** the
+program name; anything after it is passed to ``PostProcessCQ``, which
+ignores it:
+
+::
+
+   mpirun --bind-to none -np 1 PostProcessCQ    # correct (Open MPI)
+   mpirun -np 1 PostProcessCQ --bind-to none    # wrong: option ignored
+
+Without ``--bind-to none`` before the program name, Open MPI binds the
+process to one core, all threads share it, and the run is no faster than
+a serial one.  ``OMP_DISPLAY_AFFINITY=TRUE``
+shows the cores each thread can use.  With Slurm, use ``srun -n 1 -c N``.
+
+Band densities are split into one task per spin and band, each thread
+holding 24 bytes per grid point (about 200 MB for a 200\ :sup:`3` grid);
+projected DOS is split by atom.  Reading the coefficient files and the
+total DOS are not threaded, which limits the overall speedup.
+
+Go to :ref:`top <post-proc>`.
+
 .. _pp_coord:
 
 Coordinate conversion
@@ -155,9 +193,12 @@ at individual k-points, by setting ``Process.outputWF_by_kpoint`` to
 ``F`` or ``T`` respectively.
 
 The output log from post-processing will contain lines of the form 
-``"Integral of band n with energy E, is <float>"`` (``Process.outputWF_by_kpoint T``)
-or ``"Integral of band n at kp N is <float>"``. 
+``"Integral of band n spin s with energy E is <float>"`` (``Process.outputWF_by_kpoint T``),
+or ``"Integral of band n spin s at kp N is <float>"`` and ``"Integral of band n spin s is <float>"``
+(summed over k-points). 
 A sufficiently converged integral will be around 1.00 for every k-point and band.
+
+Band densities can be computed with OpenMP threads (see :ref:`pp_threads`).
 
 Go to :ref:`top <post-proc>`.
 
@@ -280,6 +321,8 @@ bins and smearing of the peaks can be set using:
 
    Process.sigma_DOS 0.002
    Process.n_DOS 10001
+
+The projected DOS can be computed with OpenMP threads (see :ref:`pp_threads`).
 
 To resolve the DOS by angular momentum as well as by atom, then the
 following flags can be set:
