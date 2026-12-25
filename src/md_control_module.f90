@@ -694,6 +694,8 @@ contains
   !!  MODIFICATION HISTORY
   !!   2019/05/21 zamaan
   !!    Replaced all calls to old RNG with new
+  !!   2026/12/11 Augustin Lu
+  !!    Normalise by the number of Gaussians drawn (ions and cell)
   !!  SOURCE
   !!  
   subroutine get_svr_thermo_sf(th, dt, baro)
@@ -727,7 +729,7 @@ contains
         th%e_barostat = baro%e_barostat ! save for computing e_thermostat
         ke = ke + th%e_barostat
       end if
-      temp_fac = th%ke_target/th%ndof/ke
+      temp_fac = th%ke_target/ndof/ke
 
       ! sum can be replaced by a single number drawn from a gamma distribution
       sum_ri_sq = zero
