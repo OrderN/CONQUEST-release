@@ -1172,10 +1172,10 @@ contains
       end if
     case('svr')
        th%e_thermostat = th%e_thermostat - &
-                        th%ke_ions * (th%lambda**2 - one) * th%dt! * half
+                        th%ke_ions * (th%lambda**2 - one)
       if (.not. leqi(th%baro_type, 'none')) then
         th%e_thermostat = th%e_thermostat - &
-                          th%e_barostat * (th%lambda**2 - one) * th%dt
+                          th%e_barostat * (th%lambda**2 - one)
       end if
       if (inode==ionode .and. iprint_MD > 2) &
         write(io_lun,'(4x,a,e16.8)') trim(prefix)//" ke_svr:     ",th%e_thermostat
