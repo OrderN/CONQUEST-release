@@ -388,19 +388,9 @@ contains
              call baro%integrate_box(thermo)
              select case(thermo%thermo_type)
              case('nhc')
-                call baro%couple_box_particle_velocity(thermo, velocity)
-                call thermo%get_temperature_and_ke(baro, velocity, &
-                     mdl%ion_kinetic_energy)
-                call baro%get_pressure_and_stress
-                call baro%integrate_box(thermo)
                 call thermo%integrate_nhc(baro, velocity, mdl%ion_kinetic_energy)
                 call thermo%get_thermostat_energy
              case('svr')
-                call thermo%get_temperature_and_ke(baro, velocity, &
-                     mdl%ion_kinetic_energy)
-                call baro%get_pressure_and_stress
-                call baro%couple_box_particle_velocity(thermo, velocity)
-                call baro%integrate_box(thermo)
                 call thermo%get_svr_thermo_sf(MDtimestep/two, baro)
                 call thermo%v_rescale(velocity)
                 call thermo%get_thermostat_energy
@@ -410,20 +400,10 @@ contains
              select case(thermo%thermo_type)
              case('nhc')
                 call thermo%integrate_nhc(baro, velocity, mdl%ion_kinetic_energy)
-                call thermo%get_temperature_and_ke(baro, velocity, &
-                     mdl%ion_kinetic_energy)
-                call baro%get_pressure_and_stress
-                call baro%integrate_box(thermo)
-                call baro%couple_box_particle_velocity(thermo, velocity)
              case('svr')
                 call thermo%get_svr_thermo_sf(MDtimestep/two, baro)
                 call thermo%v_rescale(velocity)
                 call baro%scale_box_velocity(thermo)
-                call thermo%get_temperature_and_ke(baro, velocity, &
-                     mdl%ion_kinetic_energy)
-                call baro%get_pressure_and_stress
-                call baro%integrate_box(thermo)
-                call baro%couple_box_particle_velocity(thermo, velocity)
              end select
              call thermo%get_temperature_and_ke(baro, velocity, &
                   mdl%ion_kinetic_energy)
