@@ -2243,7 +2243,7 @@ contains
     class(type_barostat), intent(inout)     :: baro
 
     ! local variables
-    real(double)                            :: expfac, tr_vh
+    real(double)                            :: expfac
     real(double), dimension(3)              :: expfac_h
     integer                                 :: i
 
@@ -2255,7 +2255,7 @@ contains
     if (leqi(md_cell_constraint, 'volume')) then
       ! Propagate box velocity and compute scaling factor
       baro%eps = baro%eps + half*baro%dt*baro%v_eps
-      expfac= exp(half*baro%dt*(baro%v_eps + three*baro%v_eps/ni_in_cell))
+      expfac= exp(half*baro%dt*baro%v_eps)
       if (inode==ionode .and. flag_MDdebug .and. iprint_MD > 3) then
         write(io_lun,'(6x,"v_eps:    ",f16.8)') baro%v_eps
         write(io_lun,'(6x,"expfac:   ",f16.8)') expfac
@@ -2265,13 +2265,9 @@ contains
       baro%lat(2,2) = baro%lat(2,2)*expfac
       baro%lat(3,3) = baro%lat(3,3)*expfac
     else
-      tr_vh = zero
-      do i=1,3
-        tr_vh = tr_vh + baro%v_h(i,i)
-      end do
       do i=1,3
         baro%h(i,i) = baro%h(i,i) + half*baro%dt*baro%v_h(i,i)
-        expfac_h(i) = exp(half*baro%dt*(baro%v_h(i,i) + tr_vh/md_ndof_ions))
+        expfac_h(i) = exp(half*baro%dt*baro%v_h(i,i))
         baro%lat(i,i) = baro%lat(i,i)*expfac_h(i)
       end do
       if (inode==ionode .and. flag_MDdebug .and. iprint_MD > 3) then
